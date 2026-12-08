@@ -42,7 +42,8 @@ import { HeadScripts, FooterScripts } from "@/components/CustomScripts";
 const Footer = nextDynamic(() => import("@/components/layout/Footer").then((mod) => mod.Footer));
 const SocialSidebar = nextDynamic(() => import("@/components/layout/SocialSidebar").then((mod) => mod.default));
 const WhatsAppFloat = nextDynamic(() => import("@/components/ui/WhatsAppFloat").then((mod) => mod.default));
-const EnsisChatbot = nextDynamic(() => import("@/components/ui/EnsisChatbot").then((mod) => mod.default));
+// Saumya, the chat assistant (copied from Moksha Voyage: components/chatbot)
+const ChatbotLauncher = nextDynamic(() => import("@/components/chatbot/ChatbotLauncher").then((mod) => mod.ChatbotLauncher));
 const ToastProvider = nextDynamic(() => import("@/components/ui/ToastProvider").then((mod) => mod.default));
 
 
@@ -164,7 +165,8 @@ export default async function RootLayout({
           <Footer image={footerTop6} /> */}
           <SocialSidebar />
           <WhatsAppFloat />
-          <EnsisChatbot initialLogo={headerLayout?.logo?.imageUrl} />
+          {/* Saumya, the chat assistant ("May I help you?" robot, bottom right) */}
+          <ChatbotLauncher />
           <ToastProvider />
         </ShopProvider>
         <FooterScripts html={footerScripts} />
