@@ -19,24 +19,27 @@ const Chatbot = dynamic(() => import("./Chatbot"), { ssr: false });
    once she has spoken (or the chat has been opened) the drawn Swati takes her place (SaumyaButton below, from the
    designer's page public/moksha-ai-assistant-real.html), also on the next pages.
    The designer's GIF is in public/images/chatbot/saumya-launcher.webp, the 3D "Moksha Aunty" in moksha-aunty-avatar/. */
-const VIDEO_ALPHA = "/videobot-alpha.webm";
-const VIDEO_CARD = "/videobot-card.mp4";
-const POSTER = "/videobot-poster.webp";
+// Her face is Disha's Hindi intro video (from the Design House site), played muted under Swati's voice, which is fitted
+// to Disha's lips (public/swati-intro-disha.wav). (Old Moksha video: videobot-*)
+const VIDEO_ALPHA = "/disha-alpha.webm";
+const VIDEO_CARD = "/disha-card.mp4";
+const POSTER_ALPHA = "/disha-alpha-poster.webp";
+const POSTER_CARD = "/disha-poster.webp";
 
 /* What she says, each word with the second she starts it, a line at a time. She speaks Hindi; the subtitles show it in
    English letters (Hinglish), word for word, so each word still lights up as she says it. */
 const LINES: { end: number; words: [string, number][] }[] = [
-  { end: 2.36, words: [["Namaste!",1.62]] },
-  { end: 5.06, words: [["Main",2.36],["Swati,",2.5],["Ensis",3.22],["ki",3.62],["assistant",3.78],["hoon.",4.34]] },
-  { end: 7.92, words: [["Products",5.06],["ya",5.7],["clinic",5.78],["setup",6.1],["ki",6.42],["jaankari",6.5],["ke",7.06],["liye,",7.3]] },
-  { end: 10.08, words: [["neeche",7.92],["diye",8.26],["button",8.5],["par",8.74],["click",8.9],["karein.",9.14]] },
+  { end: 1.09, words: [["Namaste!",0.27]] },
+  { end: 3.93, words: [["Main",1.09],["Swati,",1.24],["Ensis",2.03],["ki",2.47],["assistant",2.65],["hoon.",3.27]] },
+  { end: 7.08, words: [["Products",3.93],["ya",4.62],["clinic",4.71],["setup",5.06],["ki",5.42],["jaankari",5.5],["ke",6.13],["liye,",6.39]] },
+  { end: 9.6, words: [["neeche",7.08],["diye",7.46],["button",7.72],["par",7.99],["click",8.17],["karein.",8.43]] },
 ];
 // Her voice for these lines (the video itself plays muted)
-const VOICE_AUDIO = "/swati-intro.wav";
-// Before she speaks: the first second, smiling, looped
-const IDLE_END = 1.35;
+const VOICE_AUDIO = "/swati-intro-disha.wav";
+// Before she speaks: held still on her first frame, smiling (Disha starts talking at 0.25 s, so no loop)
+const IDLE_AT = 0.05;
 // After: the video held on her namaste (hands folded, lips closed, smiling) until the drawn Swati takes her place
-const NAMASTE_AT = 2.33;
+const NAMASTE_AT = 9.6;
 
 /** The video held on her namaste, silent */
 const holdNamaste = (video: HTMLVideoElement) => {
@@ -48,8 +51,8 @@ const GESTURES = ["pointerdown", "keydown", "touchend"] as const;
 
 // She speaks once per page load (with her voice, once the browser allows it)
 let spoken = false;
-// Her video is over (said, or the chat was opened): from then on, the drawn Swati stands here
-let videoOver = false;
+// The drawn Swati (Moksha) never takes over now: Disha's video stays, held smiling once she has spoken
+const videoOver = false;
 
 /** Music and the like pause while she talks (components/layout/MusicToggle) */
 const announceVoice = (speaking: boolean) => window.dispatchEvent(new CustomEvent("moksha:voice", { detail: { speaking } }));
@@ -66,7 +69,6 @@ function VideoBot({
   leaving,
   onOpen,
   onDismiss,
-  onDone,
 }: {
   hidden: boolean;
   // Handing over to the drawn Swati: she fades and shrinks a little into her (see .vb-leaving)
@@ -143,8 +145,8 @@ function VideoBot({
         setPhaseBoth("idle");
         setSilent(true);
         video.muted = true;
-        video.currentTime = 0;
-        void video.play().catch(() => undefined);
+        video.pause();
+        video.currentTime = IDLE_AT;
       }
     );
   };
@@ -161,7 +163,8 @@ function VideoBot({
     else if (spoken) rest();
     else {
       video.muted = true;
-      void video.play().catch(() => undefined);
+      video.pause();
+      video.currentTime = IDLE_AT;
     }
   };
 
@@ -186,9 +189,7 @@ function VideoBot({
     setPhaseBoth("done");
     setSilent(false);
     onOpen(mode);
-    // Back from the chat, the drawn Swati is there
-    videoOver = true;
-    onDone();
+    // Back from the chat she stands smiling (no handover to the drawn Moksha Swati)
   };
 
   // While the chat is open she waits; back from it, she stands in namaste
@@ -219,8 +220,6 @@ function VideoBot({
     const video = videoRef.current;
     if (!video) return;
     if (phaseRef.current === "speaking") setTime(video.currentTime);
-    // Waiting to speak: the smiling first second, over and over (after, she holds her namaste)
-    else if (phaseRef.current === "idle" && video.currentTime >= IDLE_END) video.currentTime = 0.05;
   };
 
   // Said all of it: the drawn Swati takes her place
@@ -228,8 +227,6 @@ function VideoBot({
     voice(false);
     setSilent(false);
     rest();
-    videoOver = true;
-    onDone();
   };
 
   const line = phase === "speaking" ? LINES.find((l) => time < l.end && time >= l.words[0][1] - 0.15) : undefined;
@@ -245,7 +242,7 @@ function VideoBot({
           <video
             ref={videoRef}
             className="vb-video"
-            poster={POSTER}
+            poster={card ? POSTER_CARD : POSTER_ALPHA}
             playsInline
             muted
             preload="auto"

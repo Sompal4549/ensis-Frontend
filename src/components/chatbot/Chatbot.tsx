@@ -313,23 +313,25 @@ const botNameFor = (config: { name?: string; nameHi?: string } | null, lang: Lan
 // The chat header's avatar picture, unless the Chatbot Manager uploaded another avatar
 // (the Swati of the corner launcher once she has spoken, in namaste: cropped from saumya-launcher-still.webp, her
 // background see-through, so the avatar's cream shows behind her)
-const AVATAR = "/images/chatbot/saumya-avatar-namaste.webp";
+const AVATAR = "/images/chatbot/disha-avatar.webp";
 // In the header: that Swati moving (the corner launcher's animation, 240×391, shown cropped to the same framing), its
 // first frame for visitors who ask for less motion
-const AVATAR_MOVING = "/images/chatbot/saumya-launcher.webp";
-const AVATAR_STILL_FULL = "/images/chatbot/saumya-launcher-still.webp";
+// (Now Disha's face, from the Design House site: one still picture, head and shoulders in a circle)
+const AVATAR_MOVING = "/images/chatbot/disha-avatar.webp";
+const AVATAR_STILL_FULL = "/images/chatbot/disha-avatar.webp";
 // Swati's intro (a 10-second video with her voice): in a video-call window, the first time the chat opens on a page
 // The visitor asks her to speak louder ("zor se boliye", "awaaz badhaiye", "can you speak loudly?") or softer
 const LOUDER = /(?:tez|tej|zor|jor|ऊँच|ऊंच|तेज़?|ज़ोर|जोर)\s*(?:se|से|awaaz|आवाज़?)?\s*(?:bol|बोल)|(?:aawaz|awaaz|awaz|aavaz|आवाज़?|volume|वॉल्यूम)\s*(?:thod[ai]\s*|थोड़[ाी]\s*)?(?:badha|badhao|badhaiye|tez|tej|unchi|बढ़ा|बढ़ाओ|बढ़ाइए|बढ़ाइये|तेज़?|ऊँची|ऊंची|up)|(?:sunai|सुनाई)\s*(?:nahi|nahin|नहीं)\s*(?:de|दे)|(?:kam|कम|dheemi|धीमी)\s*(?:sunai|सुनाई)|\b(?:louder|speak\s+(?:up|loud(?:ly|er)?)|can'?t\s+hear|cannot\s+hear|volume\s+up|turn\s+(?:it\s+)?up)\b/i;
 const SOFTER = /(?:aawaz|awaaz|awaz|आवाज़?|volume|वॉल्यूम)\s*(?:thod[ai]\s*|थोड़[ाी]\s*)?(?:kam|कम|dheemi|धीमी|down)|\b(?:too\s+loud|speak\s+(?:softly|softer|quietly)|lower\s+(?:your\s+)?voice|volume\s+down|turn\s+(?:it\s+)?down)\b/i;
 
-// Her video call when the chat opens (public/callbot.mp4, with its own voice): she thanks them and asks their name
-const INTRO_VIDEO = "/callbot.mp4";
+/* Her video call when the chat opens: Disha's Hindi name video (Design House) with Swati's voice from callbot.mp4, each
+   sentence fitted to Disha's lips (public/disha-call.mp4). She thanks them and asks their name. */
+const INTRO_VIDEO = "/disha-call.mp4";
 let introPlayed = false;
 // What she says in it, each word with the second she starts saying it: captions on the video, then in the chat
 const INTRO_WORDS: [string, number][] = [
-  ["मुझसे", 1.2], ["बात", 1.68], ["करने", 2.0], ["के", 2.24], ["लिए", 2.48], ["धन्यवाद।", 2.72],
-  ["आपको", 4.08], ["किस", 4.48], ["नाम", 4.8], ["से", 5.04], ["संबोधित", 5.2], ["करूँ?", 5.76],
+  ["मुझसे", 1.07], ["बात", 1.48], ["करने", 1.84], ["के", 2.11], ["लिए", 2.38], ["धन्यवाद।", 2.65],
+  ["आपको", 4.71], ["किस", 4.97], ["नाम", 5.27], ["से", 5.49], ["संबोधित", 5.64], ["करूँ?", 6.15],
 ];
 const INTRO_TEXT = INTRO_WORDS.map(([word]) => word).join(" ");
 // How long the video is (the call's clock stops there)
@@ -337,7 +339,7 @@ const INTRO_SECONDS = 7;
 /* After asking their name she stays on the video call, held on this moment (smiling, eyes open, hands folded: the
    video's last frames are a blink), and listens; she goes back into her avatar only once she has heard their name
    (or they tap "आगे बढ़ें", or the call ends) */
-const INTRO_LISTEN_AT = 6.6;
+const INTRO_LISTEN_AT = 6.7;
 /** "0:07", "1:05" */
 const callClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 // Her words by sentence, for the captions on the video (each sentence while she says it)
@@ -349,9 +351,9 @@ const INTRO_LINES = INTRO_WORDS.reduce<{ word: string; at: number; i: number }[]
 }, []);
 /* The intro video fills the chat window like a video call. It grows out of her avatar (top left) and, once she has
    finished, goes back into it: a circle around her face that closes onto the avatar, her face landing in it. */
-const INTRO_SIZE = { w: 1080, h: 1920 };
+const INTRO_SIZE = { w: 540, h: 960 };
 const INTRO_FOCUS_Y = 0.2; // object-position: her face stays in view when the window is shorter than the video
-const INTRO_FACE = { x: 0.54, y: 0.235, w: 0.33 }; // her face in the video, as parts of its width / height
+const INTRO_FACE = { x: 0.51, y: 0.27, w: 0.3 }; // her face in the video, as parts of its width / height
 
 /** Where her avatar is in the chat window, and where (and how big) her face is in the video filling it */
 const introGeometry = (box: HTMLElement, avatar: HTMLElement) => {
@@ -3096,7 +3098,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
                          animation, already loaded there), framed like the still avatar: her face, her hands in namaste */
                       <picture>
                         <source media="(prefers-reduced-motion: reduce)" srcSet={AVATAR_STILL_FULL} />
-                        <img src={AVATAR_MOVING} alt={botName} draggable={false} className="absolute top-[-1%] left-[-10%] h-auto w-[120%] max-w-none" />
+                        <img src={AVATAR_MOVING} alt={botName} draggable={false} className="h-full w-full object-cover" />
                       </picture>
                     )}
                   </span>
