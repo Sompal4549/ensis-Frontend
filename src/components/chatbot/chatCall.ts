@@ -1,7 +1,7 @@
-/* A spoken call with the website chat's assistant (components/chatbot/Chatbot.tsx, Swati; ported from the Design House chat).
+/* A spoken call with the website chat's assistant (components/chatbot/Chatbot.tsx, Shilpa Sharma; ported from the Design House chat).
    Two kinds, with the same events for the chat window:
    - openPipelineCall: a WebSocket to the backend, which runs Deepgram (hears), OpenAI (thinks) and Sarvam (speaks, in
-     Swati's Hindi voice). The mic goes out as 16 kHz PCM; her voice comes back as one MP3 per sentence.
+     Shilpa Sharma's Hindi voice). The mic goes out as 16 kHz PCM; her voice comes back as one MP3 per sentence.
    - openCall: WebRTC to OpenAI's Realtime voice model. The backend opens the call, so no key is in the browser; after
      that sound goes straight between the browser and OpenAI, and events come over a data channel.
 
@@ -64,10 +64,16 @@ export const createVoiceGate = () => {
   let coupling = 0;
   let farEnv = 0;
   let lastBar = 0;
+  // Waiting for their name (the intro video over): everything goes through, however quietly or slowly it is said
+  let listenAll = false;
 
   const room = () => Math.max(QUIETEST_ROOM, Math.min(...recentLevels));
 
   return {
+    setListenAll(on: boolean) {
+      listenAll = on;
+    },
+
     /** Noise cancellation on: voices much quieter than the visitor's are shut out more firmly */
     setStrict(on: boolean) {
       mainVoiceShare = on ? MAIN_VOICE_SHARE_STRICT : MAIN_VOICE_SHARE;
@@ -102,6 +108,14 @@ export const createVoiceGate = () => {
 
       const assistantHeard = assistantTalking || afterAssistant > 0;
       if (afterAssistant > 0) afterAssistant -= ms;
+      // Listening for their name, and she isn't speaking: nothing is held back (the gate shut a slow, soft name out for
+      // a whole call, 12 Dec 2026)
+      if (listenAll && !assistantHeard) {
+        open = true;
+        voiced = level > SPEECH_LEVEL ? Math.min(voiced + ms, OPEN_AFTER_MS * 2) : Math.max(0, voiced - ms);
+        keepOpen = KEEP_OPEN_MS;
+        return true;
+      }
       // How loud its voice comes back. Anything louder than the limit is a person, not the speakers.
       // Not while the gate is open: that is the visitor talking over it, and learning their voice as "echo" shut them out
       if (assistantTalking && !open && !echoKnown && level < ECHO_BAR_LIMIT) echo += (level - echo) * (level > echo ? 0.1 : 0.002);
@@ -156,6 +170,7 @@ export const createVoiceGate = () => {
 
     /** How much to turn the sound up, so that a quiet mic still reaches the assistant clearly */
     volume() {
+      if (listenAll && mainVoice === 0) return MOST_TURNED_UP; // a quiet mic is still heard clearly
       return mainVoice > 0 ? Math.min(MOST_TURNED_UP, Math.max(1, GOOD_VOICE_LEVEL / mainVoice)) : 1;
     },
   };
@@ -203,6 +218,8 @@ export interface Call {
   hold: (on: boolean) => void;
   setAssistantTalking: (on: boolean) => void;
   setMuted: (on: boolean) => void;
+  /** Waiting for their name: the voice gate lets everything through */
+  setListenAll: (on: boolean) => void;
   /** Turns noise cancellation on or off during the call */
   setNoiseCancel: (on: boolean) => void;
   /** How loud her voice plays (1 = as made; above 1 louder, the pipeline call only) */
@@ -397,6 +414,7 @@ export async function openCall(events: CallEvents, options: { noiseCancel: boole
         send({ type: "output_audio_buffer.clear" });
       },
       setAssistantTalking: gate.setAssistantTalking,
+      setListenAll: gate.setListenAll,
       setNoiseCancel: gate.setStrict,
       setMuted: mic.setMuted,
       stop: () => {
@@ -703,6 +721,7 @@ export async function openPipelineCall(
         onHold = on;
       },
       setAssistantTalking: gate.setAssistantTalking,
+      setListenAll: gate.setListenAll,
       setNoiseCancel: gate.setStrict,
       setVolume: (level) => voice.gain.setTargetAtTime(Math.min(2.5, Math.max(0.3, level)), ctx.currentTime, 0.08),
       setMuted: mic.setMuted,

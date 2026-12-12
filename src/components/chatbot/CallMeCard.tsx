@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { CHAT_API } from "@/voyage/lib/chatApi";
 
 /*
- * Swati's chat: "call me now". Under her offer ("अभी कॉल करवाऊँ या कॉल-बैक?"), the visitor taps to be called at once
+ * Shilpa Sharma's chat: "call me now". Under her offer ("अभी कॉल करवाऊँ या कॉल-बैक?"), the visitor taps to be called at once
  * — on the number this chat verified already, or after a WhatsApp OTP for a new one — and our phone line rings their
- * mobile, Swati says she is connecting them, and the call goes to the team level by level (backend chat.phonecall).
+ * mobile, Shilpa Sharma says she is connecting them, and the call goes to the team level by level (backend chat.phonecall).
  * The card then follows the call. "Call back" sends the usual callback request instead.
  */
 
@@ -38,7 +38,7 @@ const TEXT = {
     working: "एक पल…",
     state: {
       ringing: (last4: string) => `📞 आपके फ़ोन (…${last4}) पर हमारी कॉल जा रही है — कृपया उठाइए।`,
-      answered: "✅ कॉल जुड़ गई — स्वाति आपको हमारी टीम से जोड़ रही हैं।",
+      answered: "✅ कॉल जुड़ गई — शिल्पा शर्मा आपको हमारी टीम से जोड़ रही हैं।",
       connecting: "🎵 सीनियर से जोड़ा जा रहा है… कृपया लाइन पर बने रहिए।",
       team: "✅ आप हमारी टीम से बात कर रहे हैं।",
       "missed-team": "सीनियर अभी उपलब्ध नहीं हैं — आपका कॉल-बैक नोट कर लिया गया है।",
@@ -56,7 +56,7 @@ const TEXT = {
     connected: (p: string, clock: string) => `✅ कॉल कनेक्ट हुई — आप ${p ? `हमारे अधिकारी ${p}` : "हमारी टीम"} से बात कर रहे हैं · ${clock}`,
     disconnected: (p: string, talk: string) => `📴 कॉल डिस्कनेक्ट हुई${p ? ` — ${p} से` : ""}${talk ? ` ${talk} बात हुई` : ""}।`,
     talk: (s: number) => (s >= 60 ? `${Math.floor(s / 60)} मिनट${s % 60 ? ` ${s % 60} सेकंड` : ""}` : `${s} सेकंड`),
-    // What Swati says in the chat (aloud too): the OTP, the call, how it went
+    // What Shilpa Sharma says in the chat (aloud too): the OTP, the call, how it went
     say: {
       otp: (last4: string) => `आपके WhatsApp (…${last4}) पर 6 अंकों का OTP भेज दिया है। कृपया वह OTP नीचे लिखिए — नंबर पक्का होते ही मैं आपकी कॉल लगा दूँगी।`,
       calling: (last4: string) => `जी, आपके फ़ोन (…${last4}) पर अभी हमारी कॉल आ रही है — कृपया उठाइए। वहीं मैं आपको हमारे सीनियर अधिकारी से जोड़ दूँगी।`,
@@ -91,7 +91,7 @@ const TEXT = {
     working: "One moment…",
     state: {
       ringing: (last4: string) => `📞 We're calling your phone (…${last4}) — please pick up.`,
-      answered: "✅ Connected — Swati is putting you through to our team.",
+      answered: "✅ Connected — Shilpa Sharma is putting you through to our team.",
       connecting: "🎵 Connecting you to a senior… please stay on the line.",
       team: "✅ You're talking with our team.",
       "missed-team": "Our seniors are busy right now — your call back has been noted.",
@@ -145,7 +145,7 @@ export default function CallMeCard({
   name?: string;
   disabled?: boolean;
   onCallback: (text: string) => void;
-  /** Swati says this in the chat (aloud too): the OTP sent, the call placed, how it went */
+  /** Shilpa Sharma says this in the chat (aloud too): the OTP sent, the call placed, how it went */
   onSay?: (text: string) => void;
 }) {
   const t = english ? TEXT.en : TEXT.hi;
@@ -194,7 +194,7 @@ export default function CallMeCard({
     return () => clearInterval(tick);
   }, [step, connectedSince, retryAt]);
 
-  // After the call: its summary (written a little after it ends), said by Swati once it is there
+  // After the call: its summary (written a little after it ends), said by Shilpa Sharma once it is there
   useEffect(() => {
     if (step !== "over" || !callId || (state !== "done-team" && state !== "done") || summarySaidRef.current || !onSay) return;
     let stop = false;
@@ -241,7 +241,7 @@ export default function CallMeCard({
         if (data.status === "missed-team") missedRef.current = true;
         if (["done", "done-team", "not-answered"].includes(data.status)) {
           setStep("over");
-          // Swati says how it went (once): talked with whom, or the seniors couldn't come, or not picked up
+          // Shilpa Sharma says how it went (once): talked with whom, or the seniors couldn't come, or not picked up
           if (!endSaidRef.current && onSay) {
             endSaidRef.current = true;
             const you = t.say.you(name);

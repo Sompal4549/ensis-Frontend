@@ -92,16 +92,24 @@
         transition:opacity .3s ease,visibility .3s ease;-webkit-tap-highlight-color:transparent}
 .vb-bot.sv-hidden{opacity:0;visibility:hidden}
 .vb-stage{position:relative;display:block;width:var(--vb-w);aspect-ratio:9/16;padding:0;border:0;margin:0;background:none;
-        pointer-events:auto;cursor:pointer;opacity:0;transition:opacity .5s ease,scale .3s ease;outline:none}
-.vb-ready .vb-stage{opacity:1}
+        pointer-events:auto;cursor:pointer;transition:opacity .5s ease,scale .3s ease;outline:none}
 .vb-stage:hover{scale:1.03}
 .vb-stage:focus-visible{outline:3px solid rgba(195,154,92,.85);outline-offset:2px;border-radius:18px}
-.vb-video{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;
+.vb-poster,.vb-video,.vb-idle{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;
         -webkit-mask-image:linear-gradient(#000 84%,transparent 100%);mask-image:linear-gradient(#000 84%,transparent 100%)}
+/* her still is there at once; the video fades in over it when it can play, and then the still goes (or she would show
+   twice wherever she moves) */
+.vb-video{opacity:0;transition:opacity .4s ease}
+.vb-ready .vb-video{opacity:1}
+.vb-ready .vb-poster{opacity:0;transition:opacity .4s ease}
+/* after she has spoken her idle loop fades in as her video fades out: one figure, never two */
+.vb-idle{opacity:0;transition:opacity .4s ease}
+.vb-looping .vb-idle{opacity:1}
+.vb-looping .vb-video{opacity:0}
 /* Safari: in a small card (no see-through video there) */
 .vb-card{--vb-w:126px}
 .vb-card .vb-stage{border-radius:18px;overflow:hidden;background:#efeeec;box-shadow:0 10px 24px -8px rgba(31,38,27,.35),0 0 0 2px #c8a45d}
-.vb-card .vb-video{object-fit:cover;filter:none;-webkit-mask-image:none;mask-image:none}
+.vb-card .vb-poster,.vb-card .vb-video,.vb-card .vb-idle{object-fit:cover;filter:none;-webkit-mask-image:none;mask-image:none}
 /* she rises from below the first time */
 .vb-intro .vb-stage{animation:mv-rise 1.2s cubic-bezier(.2,.9,.25,1) .1s both}
 .mv-failed .vb-stage{display:none}

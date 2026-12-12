@@ -7,16 +7,17 @@ import Link from "next/link";
 import { isAbusive, isAbusiveSpoken } from "@/voyage/lib/chatGuards";
 import { isObscene, OBSCENE_CLOSING, obsceneLanguage } from "@/voyage/lib/chatObscene";
 import { chatFont } from "./chatFont";
+import { launcherLang, rememberLauncherLang } from "./launcherLang";
 import { canCall, openCall, openPipelineCall, type Call } from "./chatCall";
 import { toRoman } from "./roman";
 import CallMeCard from "./CallMeCard";
 import { useSiteContact } from "@/voyage/lib/useSite";
 import { CHAT_API } from "@/voyage/lib/chatApi";
 
-/* Swati ("Ensis Assistant"), the website's chat assistant: Design House's chat window in Ensis's
+/* Shilpa Sharma ("Ensis Assistant"), the website's chat assistant: Design House's chat window in Ensis's
    colours. Her lines follow the approved script (Saumya_Final_Chatbot_Script_and_Guidelines.docx): "Namo Gange
    Namaskar", then the name and how the visitor likes to be addressed ("Vijay ji"), except in an urgent case, which is
-   answered at once. The conversation lives on the backend (backend/src/modules/chat): Swati answers from Moksha
+   answered at once. The conversation lives on the backend (backend/src/modules/chat): Shilpa Sharma answers from Moksha
    Voyage's services (OpenAI, streamed while she writes) and every chat is saved for the team (admin → AI Chatbot).
    The admin's Chatbot Manager sets the name, welcome and quick buttons (GET /chat/config). */
 
@@ -36,14 +37,14 @@ type Lang = "en" | "hi";
 const COPY = {
   en: {
     subtitle: "Your Moksha Saathi",
-    talkTime: "Total time with Swati",
+    talkTime: "Total time with Shilpa Sharma",
     placeholder: "Type your message...",
     namePlaceholder: "Type your name...",
     blockedPlaceholder: "This chat is blocked",
     blockedNote: "Chat blocked for offensive language",
     blockedOpensIn: "It opens again in",
     abuseHint: "Please avoid offensive words. Sending this counts as a warning.",
-    // Said (and shown) after each abusive message, by stage (Swati's manual): a polite request, a warning, the final
+    // Said (and shown) after each abusive message, by stage (Shilpa Sharma's manual): a polite request, a warning, the final
     // warning; the next one closes the chat
     abuseWarning: (n: number, name: string) =>
       named(n <= 1 ? `⚠️ ${name} Ji, may I make a small request? Please avoid using such words. We can have a pleasant and respectful conversation, can't we? Please tell me how I can help you.` : n === 2 ? `⚠️ ${name} Ji, I just made a polite request to avoid such language. If something is bothering you, please feel free to tell me. I'm here to help. However, if this behaviour continues, I may have to bring it to the attention of our senior team. I hope you understand.` : `⚠️ ${name} Ji, I would once again respectfully request you to maintain appropriate and respectful communication. I sincerely hope our conversation does not lead to a formal complaint or further action. However, if this behaviour continues, I will have to suspend your chat access for 24 hours and report this conversation to our senior team. I hope you understand and that such action will not be necessary.`, name),
@@ -129,10 +130,10 @@ const COPY = {
     introMute: "Mute her voice",
     introUnmute: "Turn her voice on",
   },
-  // Hindi as people type it in chats (Roman letters), like Swati's own Hindi replies
+  // Hindi as people type it in chats (Roman letters), like Shilpa Sharma's own Hindi replies
   hi: {
     subtitle: "एन्सिस सहायक",
-    talkTime: "स्वाति के साथ कुल समय",
+    talkTime: "शिल्पा शर्मा के साथ कुल समय",
     placeholder: "यहाँ लिखिए...",
     namePlaceholder: "अपना नाम लिखिए...",
     blockedPlaceholder: "यह चैट ब्लॉक है",
@@ -221,7 +222,7 @@ const COPY = {
 
 /* ───────────────────────── Messages ───────────────────────── */
 
-// Quick buttons under the welcome: "ask" goes to Swati as the visitor's question, "answer" is a reply the team
+// Quick buttons under the welcome: "ask" goes to Shilpa Sharma as the visitor's question, "answer" is a reply the team
 // wrote in the Chatbot Manager, "team" asks for a number to call back
 type Chip =
   | { kind: "ask"; label: string }
@@ -256,7 +257,7 @@ interface Message extends Line {
   event?: "joined" | "left"; // agent: the team joined or left (a note, not a bubble)
   files?: ChatFile[];
   at?: number; // when it appeared (shown under the bubble)
-  live?: boolean; // Swati is still writing it (or, in a call, someone is still speaking)
+  live?: boolean; // Shilpa Sharma is still writing it (or, in a call, someone is still speaking)
   key?: string; // in a call: the conversation item this bubble shows
   pending?: boolean; // in a call: said in Hindi, waiting for its Hinglish text from the server
   callOffer?: CallOffer; // her offer of a call now: the "call me now / call back" card under it
@@ -290,7 +291,7 @@ interface ChatConfig {
   background?: "default" | "white";
 }
 
-// The suggestions from Swati's script ("Turant Sahayata · Sevaon Ki Jaankari · Advance Planning"): shortcuts only,
+// The suggestions from Shilpa Sharma's script ("Turant Sahayata · Sevaon Ki Jaankari · Advance Planning"): shortcuts only,
 // the visitor can always type or speak instead
 const DEFAULT_CHIPS: Record<Lang, Chip[]> = {
   en: [
@@ -305,55 +306,79 @@ const DEFAULT_CHIPS: Record<Lang, Chip[]> = {
   ],
 };
 
-const BOT_NAME = "Swati";
-const BOT_NAME_HI = "स्वाति";
+const BOT_NAME = "Shilpa Sharma";
+const BOT_NAME_HI = "शिल्पा शर्मा";
 /** The chatbot's name (admin → Chatbot Settings) as the lines in this language write it */
 const botNameFor = (config: { name?: string; nameHi?: string } | null, lang: Lang) =>
   lang === "hi" ? config?.nameHi || config?.name || BOT_NAME_HI : config?.name || BOT_NAME;
 // The chat header's avatar picture, unless the Chatbot Manager uploaded another avatar
-// (the Swati of the corner launcher once she has spoken, in namaste: cropped from saumya-launcher-still.webp, her
-// background see-through, so the avatar's cream shows behind her)
-const AVATAR = "/images/chatbot/disha-avatar.webp";
-// In the header: that Swati moving (the corner launcher's animation, 240×391, shown cropped to the same framing), its
+// (her picture in the header: head and shoulders, cropped from the intro video, on a cream backdrop)
+const AVATAR = "/images/chatbot/ensis-avatar.webp";
+// In the header: that Shilpa Sharma moving (the corner launcher's animation, 240×391, shown cropped to the same framing), its
 // first frame for visitors who ask for less motion
-// (Now Disha's face, from the Design House site: one still picture, head and shoulders in a circle)
-const AVATAR_MOVING = "/images/chatbot/disha-avatar.webp";
-const AVATAR_STILL_FULL = "/images/chatbot/disha-avatar.webp";
-// Swati's intro (a 10-second video with her voice): in a video-call window, the first time the chat opens on a page
+// (Her face, from the intro video: one still picture, head and shoulders in a circle)
+const AVATAR_MOVING = "/images/chatbot/ensis-avatar.webp";
+const AVATAR_STILL_FULL = "/images/chatbot/ensis-avatar.webp";
+// Shilpa Sharma's intro (a 10-second video with her voice): in a video-call window, the first time the chat opens on a page
 // The visitor asks her to speak louder ("zor se boliye", "awaaz badhaiye", "can you speak loudly?") or softer
 const LOUDER = /(?:tez|tej|zor|jor|ऊँच|ऊंच|तेज़?|ज़ोर|जोर)\s*(?:se|से|awaaz|आवाज़?)?\s*(?:bol|बोल)|(?:aawaz|awaaz|awaz|aavaz|आवाज़?|volume|वॉल्यूम)\s*(?:thod[ai]\s*|थोड़[ाी]\s*)?(?:badha|badhao|badhaiye|tez|tej|unchi|बढ़ा|बढ़ाओ|बढ़ाइए|बढ़ाइये|तेज़?|ऊँची|ऊंची|up)|(?:sunai|सुनाई)\s*(?:nahi|nahin|नहीं)\s*(?:de|दे)|(?:kam|कम|dheemi|धीमी)\s*(?:sunai|सुनाई)|\b(?:louder|speak\s+(?:up|loud(?:ly|er)?)|can'?t\s+hear|cannot\s+hear|volume\s+up|turn\s+(?:it\s+)?up)\b/i;
 const SOFTER = /(?:aawaz|awaaz|awaz|आवाज़?|volume|वॉल्यूम)\s*(?:thod[ai]\s*|थोड़[ाी]\s*)?(?:kam|कम|dheemi|धीमी|down)|\b(?:too\s+loud|speak\s+(?:softly|softer|quietly)|lower\s+(?:your\s+)?voice|volume\s+down|turn\s+(?:it\s+)?down)\b/i;
 
-/* Her video call when the chat opens: Disha's Hindi name video (Design House) with Swati's voice from callbot.mp4, each
-   sentence fitted to Disha's lips (public/disha-call.mp4). She thanks them and asks their name. */
-const INTRO_VIDEO = "/disha-call.mp4";
+/* Her video call when the chat opens (public/nameask-<en|hi>-call.mp4, made from videos/nameaskeng.mp4 and nameaskhin.mp4
+   with her own voice, on the Ensis green): she thanks them and asks their name. In English the first time; after that in
+   the language the visitor last talked in (launcherLang: Hindi or Hinglish → Hindi, else English). */
 let introPlayed = false;
-// What she says in it, each word with the second she starts saying it: captions on the video, then in the chat
-const INTRO_WORDS: [string, number][] = [
-  ["मुझसे", 1.07], ["बात", 1.48], ["करने", 1.84], ["के", 2.11], ["लिए", 2.38], ["धन्यवाद।", 2.65],
-  ["आपको", 4.71], ["किस", 4.97], ["नाम", 5.27], ["से", 5.49], ["संबोधित", 5.64], ["करूँ?", 6.15],
-];
-const INTRO_TEXT = INTRO_WORDS.map(([word]) => word).join(" ");
-// How long the video is (the call's clock stops there)
-const INTRO_SECONDS = 7;
-/* After asking their name she stays on the video call, held on this moment (smiling, eyes open, hands folded: the
-   video's last frames are a blink), and listens; she goes back into her avatar only once she has heard their name
-   (or they tap "आगे बढ़ें", or the call ends) */
-const INTRO_LISTEN_AT = 6.7;
+type IntroWords = [string, number][];
+type IntroVersion = {
+  video: string;
+  poster: string;
+  // What she says in it, each word with the second she starts saying it (timed from the video): captions on the video, then in the chat
+  words: IntroWords;
+  text: string;
+  // Her words by sentence, for the captions on the video (each sentence while she says it)
+  lines: { word: string; at: number; i: number }[][];
+  // How long the video is (the call's clock stops there)
+  seconds: number;
+  /* After asking their name she stays on the video call, held on this moment (smiling, eyes open, hands folded: the
+     video's last frames are a blink), and listens; she goes back into her avatar only once she has heard their name
+     (or they tap "आगे बढ़ें" / "Continue", or the call ends) */
+  listenAt: number;
+};
+const introVersion = (video: string, words: IntroWords, seconds: number, listenAt: number): IntroVersion => ({
+  video,
+  poster: video.replace(".mp4", "-poster.webp"),
+  words,
+  text: words.map(([word]) => word).join(" "),
+  lines: words.reduce<{ word: string; at: number; i: number }[][]>((lines, [word, at], i) => {
+    const last = lines[lines.length - 1];
+    if (!last || /[।?.!]$/.test(last[last.length - 1].word)) lines.push([]);
+    lines[lines.length - 1].push({ word, at, i });
+    return lines;
+  }, []),
+  seconds,
+  listenAt,
+});
+const INTROS: Record<Lang, IntroVersion> = {
+  en: introVersion(
+    "/nameask-en-call.mp4",
+    [["Thank", 2.56], ["you", 2.88], ["for", 3.04], ["joining", 3.28], ["me.", 3.6], ["Before", 4.72], ["we", 5.2], ["begin,", 5.36], ["may", 5.92], ["I", 6.08], ["ask", 6.24], ["your", 6.4], ["name?", 6.64]],
+    9.5,
+    7.0
+  ),
+  hi: introVersion(
+    "/nameask-hi-call.mp4",
+    [["मुझसे", 1.76], ["जुड़ने", 2.16], ["के", 2.64], ["लिए", 2.8], ["धन्यवाद।", 3.28], ["बातचीत", 5.12], ["शुरू", 5.6], ["करने", 6.0], ["से", 6.24], ["पहले", 6.48], ["क्या", 7.36], ["मैं", 7.76], ["आपका", 7.92], ["नाम", 8.16], ["जान", 8.48], ["सकती", 8.72], ["हूं?", 8.96]],
+    11,
+    9.4
+  ),
+};
 /** "0:07", "1:05" */
 const callClock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
-// Her words by sentence, for the captions on the video (each sentence while she says it)
-const INTRO_LINES = INTRO_WORDS.reduce<{ word: string; at: number; i: number }[][]>((lines, [word, at], i) => {
-  const last = lines[lines.length - 1];
-  if (!last || /[।?.!]$/.test(last[last.length - 1].word)) lines.push([]);
-  lines[lines.length - 1].push({ word, at, i });
-  return lines;
-}, []);
 /* The intro video fills the chat window like a video call. It grows out of her avatar (top left) and, once she has
    finished, goes back into it: a circle around her face that closes onto the avatar, her face landing in it. */
 const INTRO_SIZE = { w: 540, h: 960 };
-const INTRO_FOCUS_Y = 0.2; // object-position: her face stays in view when the window is shorter than the video
-const INTRO_FACE = { x: 0.51, y: 0.27, w: 0.3 }; // her face in the video, as parts of its width / height
+const INTRO_FOCUS_Y = 0.1; // object-position: her face stays in view when the window is shorter than the video
+const INTRO_FACE = { x: 0.51, y: 0.405, w: 0.36 }; // her face in the video, as parts of its width / height
 
 /** Where her avatar is in the chat window, and where (and how big) her face is in the video filling it */
 const introGeometry = (box: HTMLElement, avatar: HTMLElement) => {
@@ -390,11 +415,11 @@ const AUTO_HOLD_MS = 60000;
    them again (19 Nov 2026: six times in an hour). */
 const RETURN_AFTER_MS = 30 * 60 * 1000;
 const newestAt = (messages: { at?: number }[]) => Math.max(0, ...messages.map((m) => m.at || 0));
-/* Swati's Module 31: three minutes before the call's time is up she is told, so a real need or a genuine enquiry gets
+/* Shilpa Sharma's Module 31: three minutes before the call's time is up she is told, so a real need or a genuine enquiry gets
    more time (extend_call) and casual talk a polite close. The pipeline call is told on the server with each reply; the
    realtime call by this note (the pipeline leaves such a note aside). */
 const TIME_NOTE_SECONDS = 180;
-const TIME_NOTE = `THE CALL'S TIME IS ALMOST UP (about 3 minutes left; Swati's Module 31). Never mention time, limits or cost to them. A real need going on (a death or grief, distress or safety, an urgent arrangement, a complaint, money trouble or Moksha Sewa, a booking), or a genuine enquiry about our services still going on: call extend_call in your next reply (the need in a few words) and carry on helping. Only casual talk or general questions: don't extend; ask once whether anything important remains ("अच्छा जी, उम्मीद है हमारी बातचीत उपयोगी रही। एन्सिस से जुड़ी कोई जरूरी बात बाकी है तो बता दीजिएगा।"), and if nothing does, the natural farewell ("अच्छा जी, फिर कभी बात करेंगे। जब भी एन्सिस से जुड़ी सहायता चाहिए, बेझिझक संपर्क कीजिएगा। अपना ख्याल रखिएगा। नमस्ते।") and end_conversation.`;
+const TIME_NOTE = `THE CALL'S TIME IS ALMOST UP (about 3 minutes left; Shilpa Sharma's Module 31). Never mention time, limits or cost to them. A real need going on (a death or grief, distress or safety, an urgent arrangement, a complaint, money trouble or Moksha Sewa, a booking), or a genuine enquiry about our services still going on: call extend_call in your next reply (the need in a few words) and carry on helping. Only casual talk or general questions: don't extend; ask once whether anything important remains ("अच्छा जी, उम्मीद है हमारी बातचीत उपयोगी रही। एन्सिस से जुड़ी कोई जरूरी बात बाकी है तो बता दीजिएगा।"), and if nothing does, the natural farewell ("अच्छा जी, फिर कभी बात करेंगे। जब भी एन्सिस से जुड़ी सहायता चाहिए, बेझिझक संपर्क कीजिएगा। अपना ख्याल रखिएगा। नमस्ते।") and end_conversation.`;
 const callIdleMs = (config: { callIdleSeconds?: number } | null) => {
   const n = Number(config?.callIdleSeconds);
   return Number.isFinite(n) && n >= 30 ? n * 1000 : CALL_IDLE_MS;
@@ -446,7 +471,7 @@ const MUTED_KEY = "mv_chat_muted";
 const BLOCK_KEY = "mv_chat_block";
 // This browser, for admin → Chat Visitors: people on one Wi-Fi share an IP, so each browser is its own visitor there
 const BROWSER_KEY = "mv_chat_browser";
-const STRIKES_TO_BLOCK = 4; // abusive messages before the chat blocks itself (three warnings first: Swati's manual)
+const STRIKES_TO_BLOCK = 4; // abusive messages before the chat blocks itself (three warnings first: Shilpa Sharma's manual)
 const BLOCK_MS = 24 * 60 * 60 * 1000;
 const MAX_NAME_ASKS = 3; // after this many tries the chat carries on without a name
 const CHAT_END_AFTER_GOODBYE_MS = 10000; // the chat ends this long after the goodbye, unless the visitor carries on
@@ -597,7 +622,7 @@ const extractName = (text: string): string | null => {
 // "ok thanks", "bye", "dhanyavaad": the visitor is done
 const VISITOR_DONE = /^(ok(ay)?|thanks?|thank (you|u)|ty|bye|good ?bye|dhanyavaad|dhanyawad|dhanywad|shukriya|theek hai|thik hai|bas|nothing( else)?|no thanks?)\b[\s\w!.🙏]*$/iu;
 
-/* ── Links in Swati's replies: [label](url), **bold**, bare URLs and "- " bullets ── */
+/* ── Links in Shilpa Sharma's replies: [label](url), **bold**, bare URLs and "- " bullets ── */
 // The live site, and the old staging address that older replies may still link to
 const SITE_HOSTS = new Set(["ensis.in", "www.ensis.in", "mokshavoyage.vaidhyashala.in", "www.mokshavoyage.vaidhyashala.in", new URL(SITE_URL).host]);
 // A page of this website opens in the same tab (and stays on localhost while testing); other sites open in a new one
@@ -836,6 +861,9 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
   const [introQuiet, setIntroQuiet] = useState(false);
   const introQuietRef = useRef(false);
   const introVideoRef = useRef<HTMLVideoElement>(null);
+  // English, or Hindi if the visitor last talked in Hindi on this browser (set as the video starts: launcherLang)
+  const [introLang, setIntroLang] = useState<Lang>("en");
+  const introLangRef = useRef<Lang>("en");
   // The video call over the chat window, and her avatar it grows out of and goes back into
   const introBoxRef = useRef<HTMLDivElement>(null);
   const avatarRef = useRef<HTMLSpanElement>(null);
@@ -843,8 +871,8 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
   const [avatarLanding, setAvatarLanding] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   // Every chat starts in English; a message in Hindi / Hinglish switches the chat's own text
-  // Hinglish first, as in Swati's script; English when the visitor writes English
-  const [lang, setLang] = useState<Lang>("hi");
+  // English for a new visitor; else the language they last talked in (as the videos: launcherLang)
+  const [lang, setLang] = useState<Lang>(() => launcherLang());
   const [muted, setMuted] = useState(() => stored(MUTED_KEY) === "1");
   const [messages, setMessages] = useState<Message[]>([]);
   /* The conversation so far is kept on the server (this browser's session): brought back into the chat once per page
@@ -867,7 +895,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
   const [busy, setBusy] = useState(false); // waiting for (or reading) a reply: no new message until it's done
   const [input, setInput] = useState("");
   const [askingName, setAskingName] = useState(() => !stored(NAME_KEY));
-  // Live chat: someone from the team has taken the chat over, so Swati isn't replying
+  // Live chat: someone from the team has taken the chat over, so Shilpa Sharma isn't replying
   const [teamLive, setTeamLive] = useState(false);
   const teamLiveRef = useRef(false);
   const teamSinceRef = useRef(0); // server time: the team's messages after this are new (0 = not asked yet)
@@ -879,7 +907,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
   const [closing, setClosing] = useState(false);
 
   const configRef = useRef<ChatConfig | null>(null);
-  const langRef = useRef<Lang>("hi");
+  const langRef = useRef<Lang>(lang);
   const mutedRef = useRef(muted);
   const phoneRef = useRef(contact.phone);
   const idRef = useRef(0);
@@ -900,7 +928,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
   const inputRef = useRef<HTMLInputElement>(null);
   const closingAtRef = useRef<number | null>(null);
 
-  /* ── Swati's voice: replies read out in her calm voice (OpenAI), and the visitor can speak ── */
+  /* ── Shilpa Sharma's voice: replies read out in her calm voice (OpenAI), and the visitor can speak ── */
   const [voiceOn, setVoiceOn] = useState(() => stored(VOICE_KEY) === "1");
   const voiceOnRef = useRef(voiceOn);
   const [speaking, setSpeaking] = useState(false);
@@ -916,12 +944,13 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
   const recordTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   /* ── The spoken call (OpenAI Realtime over WebRTC, as in the Design House chat): the visitor just talks, can talk
-     over Swati, and both sides appear in the chat as they are said ── */
+     over Shilpa Sharma, and both sides appear in the chat as they are said ── */
   const [canTalk] = useState(canCall);
   const [callState, setCallState] = useState<"off" | "connecting" | "on">("off");
   const [micMuted, setMicMuted] = useState(false);
   // Call on hold: her voice stops, the mic is off and the call doesn't end itself for being quiet; Resume carries on
   const [onHold, setOnHold] = useState(false);
+  const liveFrozenRef = useRef<number | null>(null);
   const onHoldRef = useRef(false);
   // When the call was put on hold: it ends once it has been on hold for the admin's hold time
   const holdSinceRef = useRef(0);
@@ -937,7 +966,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
   const goodbyeCutRef = useRef(false);
   const endTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const callTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // Her note that the call's time is almost up (Swati's Module 31; see scheduleCallEnd)
+  // Her note that the call's time is almost up (Shilpa Sharma's Module 31; see scheduleCallEnd)
   const timeNoteTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const endCallRef = useRef<(note?: string) => void>(() => {});
   /* "Abhi baat karwao" in the call (call_me_now): their phone is being called (or the card asks for the number): the
@@ -962,6 +991,11 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
   const callGenRef = useRef(0);
   const startingRef = useRef(false);
   const inCall = callState === "on";
+
+  // While her name video waits for their name, the mic holds nothing back (chatCall.ts setListenAll)
+  useEffect(() => {
+    callRef.current?.setListenAll(intro === "listening" && inCall);
+  }, [intro, inCall]);
 
   const t = COPY[lang];
   const blocked = blockedTill > clock;
@@ -1081,7 +1115,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
 
   /* ── Sound effects, generated in the browser (no audio files) ──
      Browsers only allow sound that starts from a click, so the audio is unlocked inside click handlers
-     (opening the chat, send) and Swati's later replies can then play. */
+     (opening the chat, send) and Shilpa Sharma's later replies can then play. */
   const audio = () => {
     try {
       const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -1121,7 +1155,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
     });
   };
 
-  // New message from Swati: "ding-dong"
+  // New message from Shilpa Sharma: "ding-dong"
   const playIncoming = () => chime([[880, 0], [1318.5, 0.13]], 0.32, 0.55);
   // The chat opens: a soft temple bell (ghanti), its inharmonic overtones ringing out slowly
   const playOpen = () => {
@@ -1285,7 +1319,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
           void botSay([{ text: res.status === 429 ? copy().tooFast(phoneRef.current) : copy().micFailed }]);
           return;
         }
-        // They spoke, so Swati answers aloud too
+        // They spoke, so Shilpa Sharma answers aloud too
         if (!voiceOnRef.current) setVoice(true);
         send(said);
       } catch {
@@ -1313,7 +1347,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
     });
   const dropBubble = (key: string) => setMessages((prev) => prev.filter((m) => m.key !== key));
 
-  /* Saves what was said in the call and shows it in its bubble. Hindi (Swati speaks from Devanagari, for the accent,
+  /* Saves what was said in the call and shows it in its bubble. Hindi (Shilpa Sharma speaks from Devanagari, for the accent,
      and the visitor's words are written down in Devanagari) is shown as Hinglish in Roman letters: the bubble waits
      with "typing" dots until the server sends it back rewritten. */
   const saveTurn = (role: "user" | "assistant", text: string, key?: string) => {
@@ -1361,13 +1395,13 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
     );
   };
 
-  // What Swati asked for in the call: save the name / number, search the team's notes, or end the call
+  // What Shilpa Sharma asked for in the call: save the name / number, search the team's notes, or end the call
   const runCallTools = async (requested: NonNullable<NonNullable<CallEvent["response"]>["output"]>) => {
     let replyAgain = false;
     for (const tool of requested) {
       const call = callRef.current;
       if (!call || !tool.call_id) return;
-      /* Details for the visitor to read at their own pace (Swati's Module 31: package inclusions, prices, documents, the
+      /* Details for the visitor to read at their own pace (Shilpa Sharma's Module 31: package inclusions, prices, documents, the
          address): shown in the chat as her message and saved with it; she then says only a short line about them */
       if (tool.name === "show_in_chat") {
         let text = "";
@@ -1429,7 +1463,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
         const given = data?.output as { ok?: unknown; seconds_left?: unknown } | undefined;
         if (tool.name === "extend_call" && given?.ok === true && typeof given.seconds_left === "number") scheduleCallEnd(given.seconds_left);
         if (data?.name) {
-          // Swati learned the visitor's name in the call: the typed chat knows it too
+          // Shilpa Sharma learned the visitor's name in the call: the typed chat knows it too
           remember(sessionIdRef.current, data.name);
           setAskingName(false);
           pendingRef.current = "";
@@ -1437,7 +1471,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
           if (introRef.current === "listening" || introRef.current === "on") finishIntroRef.current();
         }
       } catch {
-        // Swati carries on without it
+        // Shilpa Sharma carries on without it
       }
       callRef.current?.send({ type: "conversation.item.create", item: { type: "function_call_output", call_id: tool.call_id, output: JSON.stringify(output) } });
       replyAgain = true;
@@ -1456,10 +1490,10 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
         break;
       }
       case "pipeline.other_voice": {
-        /* Another voice in the room (Deepgram's diarize): left out of what Swati heard. Not shown to the visitor — the
+        /* Another voice in the room (Deepgram's diarize): left out of what Shilpa Sharma heard. Not shown to the visitor — the
            team sees it in admin → Demo Bot (its trace) and Voice Separation; here only the browser console has it */
         const left = String(event.text || "").trim();
-        if (left) console.debug(`[Swati] another voice left out: "${left}"`);
+        if (left) console.debug(`[Shilpa Sharma] another voice left out: "${left}"`);
         break;
       }
       case "pipeline.show": {
@@ -1473,7 +1507,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
         if (event.blocked) closeForAbuse(() => blockFor(event.blockedFor), event.blockedFor === null, Boolean(event.said));
         break;
       case "pipeline.name":
-        // Swati has heard their name (the pipeline call says so the moment it knows): from the video call into her
+        // Shilpa Sharma has heard their name (the pipeline call says so the moment it knows): from the video call into her
         // avatar now, while she answers and saves it (even while the video is still talking: it stops for her answer)
         if (introRef.current === "listening" || introRef.current === "on") finishIntroRef.current();
         break;
@@ -1527,9 +1561,9 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
           goodbyeCutRef.current = false;
           clearTimeout(endTimerRef.current);
         }
-        // Abusive words are never shown or answered (what Swati started saying is stopped and they leave the
+        // Abusive words are never shown or answered (what Shilpa Sharma started saying is stopped and they leave the
         // conversation); they count as a warning, as typed ones do, and she says the warning aloud. (Not a word the
-        // recognizer may have made of an ordinary one — "Sikh" heard as "sex": Swati judges those, isAbusiveSpoken)
+        // recognizer may have made of an ordinary one — "Sikh" heard as "sex": Shilpa Sharma judges those, isAbusiveSpoken)
         if (isAbusiveSpoken(text)) {
           dropBubble(event.item_id);
           callRef.current?.send({ type: "response.cancel" });
@@ -1622,7 +1656,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
         }
         break;
       case "error":
-        console.warn("[Swati] call:", event.error?.code, event.error?.message);
+        console.warn("[Shilpa Sharma] call:", event.error?.code, event.error?.message);
         break;
       default:
         break;
@@ -1645,8 +1679,8 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
     }
     const text = offer.callId
       ? english
-        ? `📞 Our call is coming to your phone (…${offer.last4}). Please pick it up — Swati will connect you to our senior there.`
-        : `📞 आपके फ़ोन (…${offer.last4}) पर हमारी कॉल आ रही है। कृपया उठाइए — वहीं स्वाति आपको हमारे सीनियर से जोड़ देंगी।`
+        ? `📞 Our call is coming to your phone (…${offer.last4}). Please pick it up — Shilpa Sharma will connect you to our senior there.`
+        : `📞 आपके फ़ोन (…${offer.last4}) पर हमारी कॉल आ रही है। कृपया उठाइए — वहीं शिल्पा शर्मा आपको हमारे सीनियर से जोड़ देंगी।`
       : english
         ? "Tap “Call me now” below: once your number is verified with the WhatsApp OTP, our call reaches your phone in 10–15 seconds."
         : "नीचे “अभी कॉल करें” दबाइए — नंबर WhatsApp OTP से पक्का होते ही 10–15 सेकंड में हमारी कॉल आपके फ़ोन पर आएगी।";
@@ -1674,8 +1708,8 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
           void botSay([
             {
               text: english
-                ? `📞 Our call is coming to your phone (…${last4}). Please pick it up — Swati will connect you to our senior there.`
-                : `📞 आपके फ़ोन (…${last4}) पर हमारी कॉल आ रही है। कृपया उठाइए — वहीं स्वाति आपको हमारे सीनियर से जोड़ देंगी।`,
+                ? `📞 Our call is coming to your phone (…${last4}). Please pick it up — Shilpa Sharma will connect you to our senior there.`
+                : `📞 आपके फ़ोन (…${last4}) पर हमारी कॉल आ रही है। कृपया उठाइए — वहीं शिल्पा शर्मा आपको हमारे सीनियर से जोड़ देंगी।`,
               callOffer: { verified: true, last4, callId: placed.callId },
             },
           ]);
@@ -1832,7 +1866,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
       onClosed: () => endCallRef.current(COPY[langRef.current].callDropped),
     };
     try {
-      // Deepgram hears, OpenAI thinks, Sarvam speaks (in Swati's Hindi voice) when the backend offers it;
+      // Deepgram hears, OpenAI thinks, Sarvam speaks (in Shilpa Sharma's Hindi voice) when the backend offers it;
       // otherwise, or if its connection fails, the OpenAI Realtime call
       let call: Call | null = null;
       // Their earlier conversation first (it may carry on in another session: the team closed this one): whether she
@@ -1845,7 +1879,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
         } catch (error) {
           const reason = (error as DOMException)?.name;
           if (reason === "NotAllowedError" || reason === "NotFoundError") throw error;
-          console.warn("[Swati] pipeline call failed, trying the realtime call:", (error as Error)?.message);
+          console.warn("[Shilpa Sharma] pipeline call failed, trying the realtime call:", (error as Error)?.message);
         }
       }
       if (!call) call = await openCall({ ...callEvents, connect: async (offer) => (await ask({ sdp: offer })).sdp || "" }, { noiseCancel: noiseOn });
@@ -1866,7 +1900,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
       checkedInRef.current = false;
       setCallState("on");
       setMicMuted(false);
-      // Swati speaks first, in Hindi: opened by the chat, the welcome from AI Training asks "talk or type?"
+      // Shilpa Sharma speaks first, in Hindi: opened by the chat, the welcome from AI Training asks "talk or type?"
       choosingRef.current = askTalkOrType;
       const welcome =
         askTalkOrType && greeting
@@ -1880,7 +1914,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
       // After her intro video she has greeted them and asked their name: the call just listens (and knows it)
       if (introGreetedRef.current && call.said) {
         introGreetedRef.current = false;
-        call.said(INTRO_TEXT);
+        call.said(INTROS[introLangRef.current].text);
         // The video is still talking: its voice at the mic is hers, and only their name is answered until it has asked
         if (introRef.current === "on") {
           introOnCallRef.current = true;
@@ -2046,7 +2080,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
     callRef.current?.setNoiseCancel(next);
   };
 
-  // Typed during a call: it goes into the same conversation and Swati answers aloud
+  // Typed during a call: it goes into the same conversation and Shilpa Sharma answers aloud
   const typeInCall = (text: string) => {
     const call = callRef.current;
     if (!call) return;
@@ -2095,6 +2129,10 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
   const copy = () => COPY[langRef.current];
   const switchLang = (text: string) => {
     const next = detectLang(text);
+    /* The videos' language (the corner one and the name one) follows what they really say: a sentence of theirs, not a
+       name or a "haan", and nothing heard while her name video is up (that is often her own voice, or their name, written
+       in Devanagari even when they spoke English). With nothing to go by: English. */
+    if (next && introRef.current === "off" && text.trim().split(/\s+/).length >= 3) rememberLauncherLang(next);
     if (!next || next === langRef.current) return;
     langRef.current = next;
     setLang(next);
@@ -2165,7 +2203,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
     store(SALUTATION_KEY, salutation);
   };
 
-  // How Swati addresses the visitor (with "ji"): the confirmed form, else the name, never "Visitor"
+  // How Shilpa Sharma addresses the visitor (with "ji"): the confirmed form, else the name, never "Visitor"
   const addressOf = () => stored(SALUTATION_KEY) || (nameRef.current && nameRef.current !== "Visitor" ? nameRef.current : "");
   // The welcome-back line: admin → AI Training's ("Welcome back"), else the built-in one, with how they are addressed
   const welcomeBackLine = (name: string, lang: Lang = langRef.current) => {
@@ -2306,7 +2344,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
     else await botSay([...welcomeLines(), { text: copy().welcome(shown), chips: chips() }]);
   };
 
-  /* ── A question for Swati: POST /chat streams the reply (Server-Sent Events) into one bubble ── */
+  /* ── A question for Shilpa Sharma: POST /chat streams the reply (Server-Sent Events) into one bubble ── */
   const ask = async (question: string, retry = true): Promise<void> => {
     await queueRef.current; // let the scripted lines finish first
     let restart = false;
@@ -2351,7 +2389,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
         } else show(res.status === 429 ? copy().tooFast(phoneRef.current) : copy().offline(phoneRef.current));
         return;
       }
-      // The team has taken the chat over: the message went to them and Swati doesn't reply
+      // The team has taken the chat over: the message went to them and Shilpa Sharma doesn't reply
       if ((res.headers.get("content-type") || "").includes("application/json")) {
         const body = await res.json().catch(() => null);
         if (body?.data?.agent) {
@@ -2428,7 +2466,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
     if (VISITOR_DONE.test(question.trim()) && reply && !/[?؟]\s*$/.test(reply.trim())) closingAtRef.current = Date.now() + CHAT_END_AFTER_GOODBYE_MS;
   };
 
-  /* ── The name, before the first answer (Swati's script: name first, then how they like to be addressed) ── */
+  /* ── The name, before the first answer (Shilpa Sharma's script: name first, then how they like to be addressed) ── */
   const takeName = async (text: string) => {
     const said = text.trim();
 
@@ -2553,6 +2591,11 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
       introQuietRef.current = false;
       introBegunRef.current = false;
       setIntroSaid(true);
+      introLangRef.current = launcherLang();
+      setIntroLang(introLangRef.current);
+      // (the chat's own lines, "are you there?" too, in the video's language)
+      langRef.current = introLangRef.current;
+      setLang(introLangRef.current);
       setIntro("on");
       /* The call starts with the video, so it is listening by the time she asks their name and hears a name said while
          she is still talking (it began only after the video, and took ~3 s to connect: a name said meanwhile was lost).
@@ -2581,7 +2624,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
     }
     video.pause();
     video.muted = true;
-    video.currentTime = INTRO_LISTEN_AT;
+    video.currentTime = INTROS[introLangRef.current].listenAt;
     setIntroTime(99);
     // The call knows she has greeted them and asked their name, and only listens
     introGreetedRef.current = true;
@@ -2950,9 +2993,9 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
     if (!next) playIncoming(); // turning the chime on plays it, so it's clear it works
   };
 
-  // The visitor's message has been read once Swati has replied after it (blue ticks)
+  // The visitor's message has been read once Shilpa Sharma has replied after it (blue ticks)
   const seen = (index: number) => messages.slice(index + 1).some((m) => m.from !== "user");
-  // Show the avatar only on the first of consecutive messages from Swati
+  // Show the avatar only on the first of consecutive messages from Shilpa Sharma
   const showAvatar = (index: number) => messages[index].from === "bot" && messages[index - 1]?.from !== "bot";
   const lastId = messages[messages.length - 1]?.id;
   // Only her latest offer of a call shows its card
@@ -2977,9 +3020,15 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
         : askingName
           ? t.namePlaceholder
           : t.placeholder;
+  // The call's clock on the video: stands still while the call is on hold
+  const introCfg = INTROS[introLang];
+  const liveNow = intro === "listening" ? introCfg.listenAt + Math.max(0, clock - listenSince) / 1000 : Math.min(introTime, introCfg.seconds);
+  if (!onHold) liveFrozenRef.current = null;
+  else if (liveFrozenRef.current === null) liveFrozenRef.current = liveNow;
+  const liveSeconds = onHold && liveFrozenRef.current !== null ? liveFrozenRef.current : liveNow;
   // Her intro's captions: the sentence she is saying, and how many of its words she has said
-  const introWordsSaid = INTRO_WORDS.filter(([, at]) => at <= introTime).length;
-  const introLine = introWordsSaid ? INTRO_LINES.find((line) => line[line.length - 1].i >= introWordsSaid - 1) : undefined;
+  const introWordsSaid = introCfg.words.filter(([, at]) => at <= introTime).length;
+  const introLine = introWordsSaid ? introCfg.lines.find((line) => line[line.length - 1].i >= introWordsSaid - 1) : undefined;
   // Waiting on the video call for their name: what she has said since (else her question stays), and what they are saying
   const sinceListening = intro === "listening" ? messages.slice(listenFrom) : [];
   const listenHer = [...sinceListening].reverse().find((m) => m.from === "bot" && m.text);
@@ -3094,7 +3143,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
                     {config?.avatar ? (
                       <Image src={avatar} alt={botName} width={50} height={50} className="h-full w-full object-cover" />
                     ) : (
-                      /* No avatar uploaded in the admin: Swati moving, as in the corner once she has spoken (the same
+                      /* No avatar uploaded in the admin: Shilpa Sharma moving, as in the corner once she has spoken (the same
                          animation, already loaded there), framed like the still avatar: her face, her hands in namaste */
                       <picture>
                         <source media="(prefers-reduced-motion: reduce)" srcSet={AVATAR_STILL_FULL} />
@@ -3118,7 +3167,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
                   </span>
                 </div>
                 <div className="min-w-0 flex-1">
-                  {/* No "AI" label in the header (Swati's script); she answers honestly when asked */}
+                  {/* No "AI" label in the header (Shilpa Sharma's script); she answers honestly when asked */}
                   <div className="flex min-w-0 items-center gap-2">
                     <p className="truncate text-[18px] leading-tight font-bold">{teamLive ? t.teamTitle : botName}</p>
                     {/* Total time with her in this conversation (minutes : seconds) */}
@@ -3167,8 +3216,8 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
               <div ref={introBoxRef} className="absolute inset-0 z-30 overflow-hidden">
                 <video
                   ref={introVideoRef}
-                  src={INTRO_VIDEO}
-                  poster="/images/chatbot/saumya-launcher-still.webp"
+                  src={introCfg.video}
+                  poster={introCfg.poster}
                   playsInline
                   preload="auto"
                   muted
@@ -3180,7 +3229,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
                     setIntroTime(v.currentTime);
                     if (v.duration) setIntroProgress(v.currentTime / v.duration);
                     // She has asked their name: she waits for it, on this moment of the video (before its closing blink)
-                    if (v.currentTime >= INTRO_LISTEN_AT - 0.1) listenForName();
+                    if (v.currentTime >= introCfg.listenAt - 0.1) listenForName();
                   }}
                   className="absolute inset-0 h-full w-full origin-top-left object-cover object-[50%_20%]"
                   aria-label={`${botName}'s introduction`}
@@ -3193,7 +3242,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
                       <p className="truncate text-[11px] font-semibold text-[#f0c040] [text-shadow:0_1px_4px_rgba(0,0,0,0.6)]">{t.subtitle}</p>
                       <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-black/40 px-2 py-[3px] text-[10px] font-bold tracking-[0.08em] backdrop-blur-sm">
                         <span className="mv-live h-1.5 w-1.5 rounded-full bg-[#ef4444]" />
-                        LIVE · {callClock(intro === "listening" ? INTRO_LISTEN_AT + Math.max(0, clock - listenSince) / 1000 : Math.min(introTime, INTRO_SECONDS))}
+                        LIVE · {callClock(liveSeconds)}
                       </span>
                     </div>
                     <button type="button" onClick={closeChat} aria-label="Close chat" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-black/35 backdrop-blur-sm transition hover:bg-black/55">
@@ -3229,7 +3278,7 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
                       </p>
                     ) : (
                       introLine && (
-                        <p key={introLine[0].i} lang="hi" className="mv-word-in mb-3 text-center text-[15px] leading-[1.55] font-semibold [text-shadow:0_1px_6px_rgba(0,0,0,0.6)]">
+                        <p key={introLine[0].i} lang={introLang} className="mv-word-in mb-3 text-center text-[15px] leading-[1.55] font-semibold [text-shadow:0_1px_6px_rgba(0,0,0,0.6)]">
                           {introLine.map((w) => (
                             <span key={w.i} className={`transition-colors duration-200 ${w.i < introWordsSaid ? "text-white" : "text-white/35"}`}>
                               {w.word}{" "}
@@ -3291,17 +3340,17 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
                   </div>
                   <div ref={scrollRef} role="log" aria-label={`Chat with ${botName}`} className="mv-body-in absolute inset-0 overflow-x-hidden overflow-y-auto overscroll-contain px-3.5 pt-2 pb-4">
                     <div className="relative space-y-3">
-                      {introSaid && INTRO_WORDS.some(([, at]) => at <= introTime) && (
+                      {introSaid && introCfg.words.some(([, at]) => at <= introTime) && (
                         <div className="mv-msg-in flex items-start gap-2">
                           {botAvatar(true)}
                           <div className="max-w-[80%] min-w-0">
                             <div className="relative rounded-[18px] rounded-tl-[6px] border border-[#ece4d6] bg-white px-3.5 py-2.5 text-[13px] leading-[1.6] font-medium text-[#1f261b] shadow-[0_6px_16px_-10px_rgba(15,37,24,0.28)]">
-                              {INTRO_WORDS.filter(([, at]) => at <= introTime).map(([word], k) => (
+                              {introCfg.words.filter(([, at]) => at <= introTime).map(([word], k) => (
                                 <span key={k} className="mv-word-in inline-block">
                                   {word}&nbsp;
                                 </span>
                               ))}
-                              {intro === "on" && INTRO_WORDS.some(([, at]) => at > introTime) && <span className="mv-caret ml-0.5 inline-block h-[14px] w-[2px] translate-y-[2px] bg-[#1a3d28]" />}
+                              {intro === "on" && introCfg.words.some(([, at]) => at > introTime) && <span className="mv-caret ml-0.5 inline-block h-[14px] w-[2px] translate-y-[2px] bg-[#1a3d28]" />}
                             </div>
                           </div>
                         </div>
