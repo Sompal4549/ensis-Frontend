@@ -7,6 +7,7 @@ import { chatFont } from "./chatFont";
 import type { OpenMode } from "./Chatbot";
 import { startAvatar, type RealAvatar } from "./saumyaRealAvatar";
 import { launcherLang, type LauncherLang } from "./launcherLang";
+import { CHAT_API } from "@/voyage/lib/chatApi";
 import "./SaumyaAvatar.css";
 
 // The chat window and everything behind it: only needed once the page is idle, or Shilpa Sharma is clicked
@@ -533,6 +534,34 @@ export function ChatbotLauncher() {
   const [clickedEarly, setClickedEarly] = useState<OpenMode | false>(false);
   // From the admin's Chatbot Manager: no chat at all when it is switched off (its launcher text isn't shown any more)
   const [settings, setSettings] = useState({ enabled: true, label: "" });
+  /* Admin → Chatbot Settings → Show on Website: asked before anything is shown, so a hidden chatbot never appears for a
+     moment (the chat's own code, which also reads it, loads only seconds later). Shown if the server can't be asked.
+     Asked fresh (never the browser's stored copy), and again whenever the visitor comes back to the tab: this launcher
+     stays on screen across the site's pages, so a chatbot switched back on shows without a reload. */
+  const [shown, setShown] = useState<boolean | null>(null);
+  useEffect(() => {
+    let controller: AbortController | null = null;
+    const check = () => {
+      controller?.abort();
+      const current = new AbortController();
+      controller = current;
+      fetch(`${CHAT_API}/chat/config`, { signal: current.signal, cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((body) => setShown((before) => (body?.data ? body.data.enabled !== false : (before ?? true))))
+        .catch(() => {
+          if (!current.signal.aborted) setShown((before) => before ?? true);
+        });
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") check();
+    };
+    check();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      controller?.abort();
+    };
+  }, []);
   const openChat = useRef<((mode?: OpenMode) => void) | null>(null);
   /* "video": her video (the drawn Shilpa Sharma waits behind it, already drawn); "handover": the video fades into her (both
      on screen for a moment, so it reads as one Shilpa Sharma); "drawn": only her. Said on an earlier page: "drawn" at once. */
@@ -566,7 +595,7 @@ export function ChatbotLauncher() {
     window.dispatchEvent(new CustomEvent(CHAT_EVENT, { detail: { open } }));
   };
 
-  if (!settings.enabled || dismissed) return null;
+  if (!shown || !settings.enabled || dismissed) return null;
 
   return (
     <>

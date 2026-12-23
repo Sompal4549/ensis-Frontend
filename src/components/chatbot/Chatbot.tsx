@@ -1038,7 +1038,8 @@ const Chatbot = ({ isOpen, setIsOpen, openRef, openAtOnce, onConfig }: ChatbotPr
   useEffect(() => {
     if (!API) return;
     const controller = new AbortController();
-    chatFetch(`${API}/chat/config`, { signal: controller.signal })
+    // Fresh, never the browser's stored copy: a stored "hidden" would hide the chatbot again after it was switched back on
+    chatFetch(`${API}/chat/config`, { signal: controller.signal, cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => {
         const data = body?.data as ChatConfig | undefined;
